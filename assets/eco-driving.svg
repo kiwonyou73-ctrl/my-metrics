@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="t d">
+  <title id="t">Eco 드라이빙 일러스트</title>
+  <desc id="d">초록색 승용차가 한적한 도로를 부드럽게 달리고, 계기판 바늘이 초록 구간을 가리키며, 나뭇잎이 날리는 그림</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfeeff"/>
+      <stop offset="1" stop-color="#eafff3"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset="1" stop-color="#fde68a"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#16a06a"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0 C0 -16 14 -26 30 -26 C30 -10 16 2 0 0 Z M0 0 L22 -18" />
+  </defs>
+
+  <!-- 하늘 · 해 · 구름 -->
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <circle cx="92" cy="82" r="52" fill="#fff3b0" opacity="0.45"/>
+  <circle cx="92" cy="82" r="34" fill="url(#sun)"/>
+  <g fill="#ffffff" opacity="0.9">
+    <ellipse cx="250" cy="64" rx="44" ry="13"/><ellipse cx="278" cy="54" rx="28" ry="12"/><ellipse cx="222" cy="58" rx="24" ry="10"/>
+    <ellipse cx="400" cy="96" rx="34" ry="10"/><ellipse cx="420" cy="88" rx="20" ry="9"/>
+  </g>
+
+  <!-- 언덕 · 나무 -->
+  <path d="M0 236 Q 90 176 210 222 T 430 214 T 640 228 V280 H0 Z" fill="#b6ead0"/>
+  <path d="M0 258 Q 130 208 280 248 T 560 244 T 640 252 V282 H0 Z" fill="#74d3a4"/>
+  <g>
+    <rect x="62" y="214" width="8" height="30" rx="3" fill="#8b6b4a"/><circle cx="66" cy="204" r="22" fill="#22a05a"/><circle cx="54" cy="214" r="14" fill="#2fb86a"/>
+    <rect x="132" y="226" width="6" height="22" rx="3" fill="#8b6b4a"/><circle cx="135" cy="218" r="16" fill="#22a05a"/>
+    <rect x="566" y="220" width="8" height="30" rx="3" fill="#8b6b4a"/><circle cx="570" cy="210" r="22" fill="#22a05a"/><circle cx="582" cy="220" r="13" fill="#2fb86a"/>
+  </g>
+
+  <!-- 도로 -->
+  <rect y="268" width="640" height="92" fill="#4b5563"/>
+  <rect y="264" width="640" height="6" fill="#86e0b0"/>
+  <g stroke="#f3f4f6" stroke-width="5" stroke-linecap="round" stroke-dasharray="34 26">
+    <line x1="10" y1="326" x2="640" y2="326"/>
+  </g>
+
+  <!-- 자동차 (오른쪽으로 달림) -->
+  <ellipse cx="326" cy="304" rx="150" ry="9" fill="#000" opacity="0.18"/>
+  <g>
+    <path d="M250 224 L284 180 Q289 173 298 173 H372 Q382 173 388 181 L420 224 Z" fill="url(#body)"/>
+    <rect x="188" y="222" width="274" height="54" rx="17" fill="url(#body)"/>
+    <path d="M262 224 L290 186 H334 V224 Z" fill="#dff5ff"/>
+    <path d="M346 186 H371 Q377 186 381 192 L402 224 H346 Z" fill="#dff5ff"/>
+    <rect x="446" y="231" width="14" height="11" rx="4" fill="#fde68a"/>
+    <rect x="190" y="236" width="9" height="9" rx="3" fill="#fca5a5"/>
+    <!-- 잎사귀 마크 -->
+    <g transform="translate(300 262)">
+      <path d="M0 0 C0 -15 13 -23 27 -23 C27 -9 14 1 0 0 Z" fill="#d1fae5"/>
+      <path d="M2 -1 L21 -16" stroke="#16a06a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+    <circle cx="254" cy="277" r="25" fill="#1f2937"/><circle cx="254" cy="277" r="11" fill="#d1d5db"/><circle cx="254" cy="277" r="4" fill="#6b7280"/>
+    <circle cx="404" cy="277" r="25" fill="#1f2937"/><circle cx="404" cy="277" r="11" fill="#d1d5db"/><circle cx="404" cy="277" r="4" fill="#6b7280"/>
+  </g>
+
+  <!-- 계기판 (초록 구간을 가리킴) -->
+  <g>
+    <circle cx="520" cy="112" r="78" fill="#ffffff" opacity="0.88"/>
+    <path d="M460 112 A60 60 0 0 1 481.4 66" fill="none" stroke="#fca5a5" stroke-width="14" stroke-linecap="butt"/>
+    <path d="M481.4 66 A60 60 0 0 1 530.4 52.9" fill="none" stroke="#fde68a" stroke-width="14" stroke-linecap="butt"/>
+    <path d="M530.4 52.9 A60 60 0 0 1 580 112" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="butt"/>
+    <line x1="520" y1="112" x2="559" y2="84" stroke="#14532d" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="520" cy="112" r="8" fill="#14532d"/>
+  </g>
+
+  <!-- 날리는 나뭇잎 -->
+  <g fill="#34d399" opacity="0.9">
+    <use href="#leaf" transform="translate(160 150) rotate(-20) scale(0.8)" fill="#34d399" stroke="#16a06a" stroke-width="1.5"/>
+    <use href="#leaf" transform="translate(470 232) rotate(25) scale(0.6)" fill="#6ee7b7" stroke="#16a06a" stroke-width="1.5"/>
+    <use href="#leaf" transform="translate(110 262) rotate(10) scale(0.7)" fill="#34d399" stroke="#16a06a" stroke-width="1.5"/>
+    <use href="#leaf" transform="translate(360 130) rotate(-40) scale(0.55)" fill="#6ee7b7" stroke="#16a06a" stroke-width="1.5"/>
+  </g>
+</svg>

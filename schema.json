@@ -1,0 +1,129 @@
+{
+ "note": "한 줄이 무엇인지(grain)는 사람이 정한 것입니다. 조인하기 전에 반드시 봅니다.",
+ "tables": {
+  "customer_vin": {
+   "grain": "고객사가 보유한 차량 1대",
+   "rows": 717,
+   "columns": [
+    {
+     "name": "company_id",
+     "type": "VARCHAR",
+     "values": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08"
+     ]
+    },
+    {
+     "name": "company_name",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "vin",
+     "type": "VARCHAR"
+    }
+   ]
+  },
+  "daily_driving_items": {
+   "grain": "차량 1대 × 운행한 하루 (운행하지 않은 날은 행 없음)",
+   "rows": 58652,
+   "columns": [
+    {
+     "name": "date",
+     "type": "DATE"
+    },
+    {
+     "name": "vin",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "s1",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s2",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s3",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s4",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s5",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s6",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s7",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s8",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s9",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "s10",
+     "type": "DOUBLE"
+    }
+   ]
+  },
+  "item_weights": {
+   "grain": "점수 항목 1개의 가중치",
+   "rows": 10,
+   "columns": [
+    {
+     "name": "item",
+     "type": "VARCHAR",
+     "values": [
+      "s1",
+      "s10",
+      "s2",
+      "s3",
+      "s4",
+      "s5",
+      "s6",
+      "s7",
+      "s8",
+      "s9"
+     ]
+    },
+    {
+     "name": "item_name",
+     "type": "VARCHAR",
+     "values": [
+      "공회전",
+      "과속",
+      "급가속",
+      "급감속",
+      "급차로변경",
+      "급출발",
+      "급회전",
+      "안전거리미준수",
+      "야간운전",
+      "연속운전"
+     ]
+    },
+    {
+     "name": "weight_pct",
+     "type": "INTEGER"
+    }
+   ]
+  }
+ }
+}

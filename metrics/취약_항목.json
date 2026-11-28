@@ -1,0 +1,98 @@
+{
+  "id": "weak_items",
+  "name": "취약 항목 (점수를 가장 깎는 항목)",
+  "purpose": "기준일에 Eco 점수가 전일보다 떨어진 차량들에서, 가중치를 반영했을 때 점수를 가장 많이 끌어내린 항목 3개를 뽑는다. 항목 한 개가 표의 한 행이다.",
+  "kind": "table",
+  "unit": "개 항목",
+  "columns": [
+    {
+      "key": "rnk",
+      "label": "순위",
+      "type": "num"
+    },
+    {
+      "key": "item",
+      "label": "항목",
+      "type": "code"
+    },
+    {
+      "key": "item_name",
+      "label": "이름",
+      "type": "text"
+    },
+    {
+      "key": "weight_pct",
+      "label": "가중치(%)",
+      "type": "num"
+    },
+    {
+      "key": "avg_drop",
+      "label": "항목 점수 평균 하락폭(점)",
+      "type": "num",
+      "decimals": 2
+    },
+    {
+      "key": "impact",
+      "label": "Eco 점수 영향(점/차량)",
+      "type": "num",
+      "decimals": 3
+    },
+    {
+      "key": "drop_vehicles",
+      "label": "하락 차량 수",
+      "type": "num"
+    }
+  ],
+  "elements": {
+    "numerator": "전일 대비 Eco 점수가 하락한 차량(기준일 Eco < 전일 Eco)에서 항목마다 영향 = 가중치 × (전일 구간 항목 평균 − 기준일 구간 항목 평균) ÷ 100 을 차량마다 구해 하락 차량 수로 나눈 평균(Eco 점수를 1대당 몇 점 깎았는지). 영향이 큰 항목 3개를 순위대로 보여 준다. Eco 점수 = D-1 ~ D-30(D 당일 제외) 일별 운전점수의 단순 평균, 전일 Eco 점수 = D-2 ~ D-31 의 같은 평균. 항목 평균은 그 구간 항목 점수(결측 제외)의 단순 평균 기준일 Eco 점수와 전일 Eco 점수는 «일별 평균 Eco 점수» 정의서의 차량별 Eco 점수(view vehicle_eco)를 가져다 쓴다.",
+    "denominator": "전일 대비 Eco 점수가 하락한 차량 수(표의 «하락 차량 수»). 두 구간 모두 운행이 있어 Eco 점수를 비교할 수 있는 차량만 대상이다",
+    "period": "일 단위. 기준일 D 하루이다. 기준일 Eco 구간은 D-30 ~ D-1, 전일 Eco 구간은 D-31 ~ D-2 이다. 데이터가 2026-08-01 부터라 D 가 2026-08-02 이전이면 전일 구간에 데이터가 없어 비교할 수 없고(표가 비어 있다), 초반에는 두 구간이 다 차지 않는다",
+    "filter": "없음(전체 차량, 고객사로 나누지 않음). 하락 폭의 하한은 두지 않는다(조금이라도 떨어진 차량 모두)",
+    "exclusion": "Eco 점수가 전일과 같거나 오른 차량(차이가 10억분의 1점 이하이면 계산 오차로 보고 같다고 친다), 두 구간 중 한쪽에 운행이 없어 Eco 점수를 비교할 수 없는 차량, 결측 항목(0점으로 보지 않고 평균에서 뺀다), D 당일 데이터",
+    "min_sample": {
+      "value": null,
+      "reason": "하락 차량이 하루 280~370대라 감추지 않는다. 데이터 초반에는 대상이 적거나 없을 수 있다"
+    }
+  },
+  "sql": "WITH base AS (SELECT * FROM daily_driving_items WHERE date BETWEEN DATE '{day}' - 31 AND DATE '{day}' - 1), dn AS (SELECT cur.vin FROM vehicle_eco cur JOIN vehicle_eco prv ON prv.vin = cur.vin AND prv.date = cur.date - 1 WHERE cur.date = DATE '{day}' AND cur.eco < prv.eco - 0.000000001), it AS (SELECT vin, item, AVG(score) FILTER (WHERE date >= DATE '{day}' - 30) AS a_cur, AVG(score) FILTER (WHERE date <= DATE '{day}' - 2) AS a_prv FROM base UNPIVOT (score FOR item IN (s1, s2, s3, s4, s5, s6, s7, s8, s9, s10)) GROUP BY vin, item), t AS (SELECT i.item, w.item_name, w.weight_pct, AVG(i.a_prv - i.a_cur) AS avg_drop, SUM(w.weight_pct * (i.a_prv - i.a_cur) / 100.0) / (SELECT COUNT(*) FROM dn) AS impact, (SELECT COUNT(*) FROM dn) AS drop_vehicles FROM it i JOIN dn ON dn.vin = i.vin JOIN item_weights w ON w.item = i.item GROUP BY i.item, w.item_name, w.weight_pct) SELECT * FROM (SELECT ROW_NUMBER() OVER (ORDER BY impact DESC) AS rnk, item, item_name, weight_pct, avg_drop, impact, drop_vehicles FROM t) WHERE rnk <= 3 ORDER BY rnk",
+  "sources": [
+    "daily_driving_items.date",
+    "daily_driving_items.vin",
+    "daily_driving_items.s1",
+    "daily_driving_items.s2",
+    "daily_driving_items.s3",
+    "daily_driving_items.s4",
+    "daily_driving_items.s5",
+    "daily_driving_items.s6",
+    "daily_driving_items.s7",
+    "daily_driving_items.s8",
+    "daily_driving_items.s9",
+    "daily_driving_items.s10",
+    "item_weights.item",
+    "item_weights.item_name",
+    "item_weights.weight_pct"
+  ],
+  "rejected": [
+    {
+      "name": "Eco 점수가 1점 이상 하락한 차량만",
+      "reason": "Eco 점수는 30일 평균이라 하루 사이에는 0.1점도 거의 안 움직인다. 1점 이상으로 좁히면 대상 차량이 거의 없다(2026-11-30 은 하락 327대 중 1대). 하한을 두지 않았다"
+    },
+    {
+      "name": "일별 운전점수가 전일(D-1)보다 낮은 차량",
+      "reason": "하루 점수는 변동이 커서 어느 날이나 하락 차량이 절반쯤 나오고 날마다 뒤바뀐다. 두 날 모두 운행한 차량만 비교할 수 있어 대상도 크게 줄어든다(11-30 은 비교 가능 199대 중 97대). 기준일 당일 데이터도 쓰게 된다"
+    },
+    {
+      "name": "가중치를 곱하지 않은 항목 점수 하락폭 순위",
+      "reason": "가중치가 작은 항목의 점수 하락이 크게 보여, 전체 점수에는 영향이 작은데도 위로 올라온다. 가중치를 반영한 영향으로 순위를 매긴다(표의 «평균 하락폭» 열은 참고)"
+    },
+    {
+      "name": "하락 차량 항목 영향의 합계(차량 수 미반영)",
+      "reason": "하락 차량 수가 날마다 달라(280~370대) 합계로 비교하면 기준일끼리 비교하기 어렵다. 1대당 평균으로 맞춘다"
+    }
+  ],
+  "unanswerable": "항목이 왜 떨어졌는지(어느 차량 · 어느 시간대 때문인지), 하락하지 않은 차량의 취약 항목, 항목별 추이(표는 기준일 하루만 보여 준다), 고객사별 취약 항목",
+  "decision": null,
+  "uses": [
+    "eco_score"
+  ]
+}

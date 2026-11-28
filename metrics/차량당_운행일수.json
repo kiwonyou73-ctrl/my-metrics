@@ -1,0 +1,49 @@
+{
+  "id": "driving_days_30d",
+  "name": "차량당 최근 30일 운행일수",
+  "purpose": "차량 한 대가 최근 30일 중 며칠 운행했는지(평일 · 주말 합산, 차량 평균 운행일수)를 본다. Eco 점수가 며칠치 운전을 평균한 값인지(신뢰도)와 차량 활용 정도를 함께 보여 준다.",
+  "kind": "base",
+  "unit": "일",
+  "decimals": 1,
+  "elements": {
+    "numerator": "차량마다 기준일 D 의 D-30 ~ D-1(30일, D 당일 제외) 중 운행한 날 수를 세고(구간에 운행이 없으면 0일), 전체 차량의 평균을 낸다. 운행일 = daily_driving_items 에 행이 있는 날. 평일(월~금)과 주말(토 · 일)을 구분하지 않고 모두 센다",
+    "denominator": "없음. 차량별 평균을 SQL 안에서 내므로 분모를 따로 두지 않고, 값은 운행일수(일)로 표시한다",
+    "period": "일 단위. 기준일 D 하루이고, 세는 구간은 D-30 ~ D-1 달력일 30일 전체(평일 + 주말)이다. 구간 안 주말이 8~10일이라 날짜에 따라 값이 조금 달라질 수 있다. 공휴일은 달력 정보가 없어 구분하지 않는다. 데이터가 2026-08-01 부터라 D 가 2026-08-30 이전이면 구간이 다 차지 않아 값이 작게 나온다",
+    "filter": "없음(전체 차량, 고객사로 나누지 않음). 요일로 거르지 않는다",
+    "exclusion": "D 당일. 항목 점수가 결측인지는 보지 않는다(행이 있으면 운행일). 운행하지 않은 날은 행이 없으므로 저절로 빠진다",
+    "min_sample": {
+      "value": null,
+      "reason": "차량 700여 대 전체의 평균이라 감추지 않는다"
+    }
+  },
+  "sql": "SELECT AVG(n) AS numerator FROM (SELECT c.vin, COUNT(d.vin) AS n FROM customer_vin c LEFT JOIN daily_driving_items d ON d.vin = c.vin AND d.date BETWEEN DATE '{day}' - 30 AND DATE '{day}' - 1 GROUP BY c.vin)",
+  "sources": [
+    "daily_driving_items.date",
+    "daily_driving_items.vin",
+    "customer_vin.vin"
+  ],
+  "rejected": [
+    {
+      "name": "평일(월~금)만 세기",
+      "sql": "SELECT AVG(n) AS numerator FROM (SELECT c.vin, COUNT(d.vin) AS n FROM customer_vin c LEFT JOIN daily_driving_items d ON d.vin = c.vin AND d.date BETWEEN DATE '{day}' - 30 AND DATE '{day}' - 1 AND dayofweek(d.date) BETWEEN 1 AND 5 GROUP BY c.vin)",
+      "reason": "이전에 채택했던 정의. 주말 운행이 빠져 차량 활용 정도가 낮게 보인다(11월 주말은 하루 평균 약 254대가 운행). 평일과 주말을 합쳐서 보기로 했다"
+    },
+    {
+      "name": "구간 28일(4주) 전체",
+      "sql": "SELECT AVG(n) AS numerator FROM (SELECT c.vin, COUNT(d.vin) AS n FROM customer_vin c LEFT JOIN daily_driving_items d ON d.vin = c.vin AND d.date BETWEEN DATE '{day}' - 28 AND DATE '{day}' - 1 GROUP BY c.vin)",
+      "reason": "4주면 주말이 늘 8일이라 기준일끼리 비교하기 쉽다. 하지만 Eco 점수의 구간(D-30 ~ D-1)과 길이가 달라 «Eco 점수가 며칠치인지»를 맞춰 보기 어렵다"
+    },
+    {
+      "name": "구간에 운행한 차량만 평균",
+      "sql": "SELECT AVG(n) AS numerator FROM (SELECT c.vin, COUNT(d.vin) AS n FROM customer_vin c LEFT JOIN daily_driving_items d ON d.vin = c.vin AND d.date BETWEEN DATE '{day}' - 30 AND DATE '{day}' - 1 GROUP BY c.vin) WHERE n > 0",
+      "reason": "한 번도 운행하지 않은 차량이 빠져 평균이 높아진다. 2026-11-30 은 구간에 운행이 없는 차량 6대가 빠져 19.7일이 19.8일이 된다"
+    },
+    {
+      "name": "차량 평균 대신 전체 합계",
+      "sql": "SELECT COUNT(*) AS numerator FROM daily_driving_items d WHERE d.date BETWEEN DATE '{day}' - 30 AND DATE '{day}' - 1",
+      "reason": "차량 수가 달라지면 값을 비교할 수 없고, 차량 한 대가 며칠 운행했는지를 알 수 없다. «차량당» 값이 아니다"
+    }
+  ],
+  "unanswerable": "평일과 주말을 나눈 운행(주말에만 운행하는 차량 등), 공휴일의 운행, 운행하지 않은 날이 휴무인지 고장인지, 하루 운행 시간이나 거리(데이터에 없다), 고객사별 운행 정도",
+  "decision": null
+}

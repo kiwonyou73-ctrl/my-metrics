@@ -1,0 +1,45 @@
+{
+  "id": "eco_score",
+  "name": "일별 평균 Eco 점수",
+  "purpose": "차량(VIN)의 최근 30일 운전이 평소 얼마나 안전했는지를 조회날짜(D) 기준 한 숫자(0~100)로 만든다. Eco 점수는 VIN × 조회날짜 단위로 내고, 카드에는 그날 전체 차량의 평균을 보여 준다.",
+  "kind": "base",
+  "unit": "점",
+  "scale": 1,
+  "decimals": 1,
+  "elements": {
+    "numerator": "기준일 D의 차량(VIN)별 Eco 점수의 합. Eco 점수 = D-1 ~ D-30(30일, D 당일 제외)의 일별 운전점수의 단순 평균이고, 운행이력이 없는 날짜는 분자와 분모에서 모두 뺀다. 일별 운전점수 = Σ(항목 점수 × 가중치 ÷ 100) (가중치는 item_weights.weight_pct, 합 100). 결측 항목이 있는 날만 예외로, 결측 항목을 빼고 남은 항목의 가중치를 합 100 이 되도록 다시 맞춘다 일별 운전점수는 «일별 평균 운전 점수 (Daily Score)» 정의서의 계산 결과를 가져다 쓴다. 차량별 Eco 점수는 VIN × 조회날짜로 한 번 계산해 두고(view vehicle_eco), «운전 습관 개선 필요 차량»과 «취약 항목»도 이 계산 결과를 가져다 쓴다.",
+    "denominator": "D-30 ~ D-1 안에 운행한 날이 하루 이상인 VIN 수 (Eco 점수가 있는 차량). 카드의 숫자는 그 차량들의 Eco 점수 평균(분자 ÷ 분모)이다",
+    "period": "일 단위. 기준일 D 하루의 Eco 점수이고, 계산에 쓰는 구간은 D-30 ~ D-1 이다. 데이터가 2026-08-01 부터라 D 가 2026-08-30 이전이면 30일이 다 차지 않고, D=2026-08-01 은 이력이 없어 값이 없다. 차량별 Eco 점수 view 가 계산해 두는 조회날짜는 2026-08-01 ~ 2026-12-01(데이터 기간 + 하루)이다",
+    "filter": "없음(전체 차량, 고객사로 나누지 않음). D 가 운행일이 아니어도 구한다",
+    "exclusion": "운행하지 않은 날(행이 없다), D 당일 데이터, D-30 ~ D-1 에 운행이 한 번도 없는 VIN(Eco 점수 없음), 모든 항목이 결측인 VIN-일",
+    "min_sample": {
+      "value": null,
+      "reason": "카드의 값은 전체 차량 평균이라 확인용이다. 구간 안 운행일수가 적은 차량을 뺄지(예: 10일 미만)는 사람이 정할 값이라 지금은 두지 않는다"
+    }
+  },
+  "sql": "SELECT SUM(eco) AS numerator, COUNT(*) AS denominator FROM vehicle_eco WHERE date = DATE '{day}'",
+  "rejected": [
+    {
+      "name": "구간 안 운행 10일 미만 차량 제외",
+      "sql": "WITH sc AS (SELECT date, vin, score FROM daily_driving_score WHERE date BETWEEN DATE '{day}' - 30 AND DATE '{day}' - 1), eco AS (SELECT vin, AVG(score) AS eco FROM sc GROUP BY vin HAVING COUNT(*) >= 10) SELECT SUM(eco) AS numerator, COUNT(*) AS denominator FROM eco",
+      "reason": "운행이 적은 차량이 빠져 값이 있는 차량 수가 줄고 운행이 많은 차량 위주로 보게 된다. 하한은 사람이 정하는 값이라 기본 정의에는 두지 않았다"
+    },
+    {
+      "name": "조회날짜 당일 포함 (D-29 ~ D)",
+      "sql": "WITH sc AS (SELECT date, vin, score FROM daily_driving_score WHERE date BETWEEN DATE '{day}' - 29 AND DATE '{day}' - 0), eco AS (SELECT vin, AVG(score) AS eco FROM sc GROUP BY vin) SELECT SUM(eco) AS numerator, COUNT(*) AS denominator FROM eco",
+      "reason": "Eco 점수는 D-1 ~ D-30 으로 정했다. 당일을 넣으면 조회 시점에 알 수 없는 그날 운전이 섞인다"
+    },
+    {
+      "name": "구간의 모든 VIN-일을 합쳐 평균",
+      "sql": "WITH sc AS (SELECT date, vin, score FROM daily_driving_score WHERE date BETWEEN DATE '{day}' - 30 AND DATE '{day}' - 1) SELECT SUM(score) AS numerator, COUNT(*) AS denominator FROM sc",
+      "reason": "Eco 점수는 차량별로 단순 평균을 낸 뒤 그 값들을 평균한다. VIN-일을 합쳐 평균하면 운행이 많은 차량이 더 크게 반영된다"
+    }
+  ],
+  "unanswerable": "조회날짜 하루만의 운전 수준(최근 30일 평균이라 하루 변화가 묻힌다), 구간 안 운행일수가 적은 차량 점수의 신뢰도, 고객사 단위의 운전 수준",
+  "decision": null,
+  "uses": [
+    "daily_driving_score"
+  ],
+  "view": "vehicle_eco",
+  "view_sql": "SELECT c.d AS date, s.vin, AVG(s.score) AS eco, COUNT(*) AS n_days FROM (SELECT CAST(g AS DATE) AS d FROM generate_series(DATE '2026-08-01', DATE '2026-12-01', INTERVAL 1 DAY) t(g)) c JOIN daily_driving_score s ON s.date BETWEEN c.d - 30 AND c.d - 1 GROUP BY c.d, s.vin"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "low_eco_vehicle_rate",
+  "name": "운전 습관 개선 필요 차량 (Eco 점수 기준)",
+  "purpose": "기준일에 Eco 점수가 낮아 운전 개선이 필요한 차량이 몇 대인지(전체의 몇 %인지 함께) 본다. 세는 단위는 차량(VIN)이다.",
+  "kind": "base",
+  "unit": "대",
+  "decimals": 0,
+  "show": "numerator",
+  "elements": {
+    "numerator": "기준일 D 의 Eco 점수가 70 미만인 차량 수. Eco 점수는 «일별 평균 Eco 점수» 정의서의 차량별 Eco 점수(view vehicle_eco)를 가져다 쓴다 (Eco 점수 = D-1 ~ D-30, D 당일 제외, 일별 운전점수의 단순 평균이고 운행이력이 없는 날짜는 분자와 분모에서 모두 뺀다).",
+    "denominator": "D-30 ~ D-1 안에 운행한 날이 하루 이상인 차량 수 (Eco 점수가 있는 차량). 카드의 큰 숫자는 분자(대)이고, 분모는 «전체 N대 중 몇 %» 로 함께 보여 준다",
+    "period": "일 단위. 기준일 D 하루이고, 계산에 쓰는 구간은 D-30 ~ D-1 이다. 데이터가 2026-08-01 부터라 D 가 2026-08-30 이전이면 30일이 다 차지 않고, D=2026-08-01 은 이력이 없어 값이 없다",
+    "filter": "없음(전체 차량, 고객사로 나누지 않음). D 가 운행일이 아니어도 구한다",
+    "exclusion": "구간(D-30 ~ D-1)에 운행이 한 번도 없는 차량(Eco 점수 없음)은 분자와 분모에서 모두 뺀다. D 당일 데이터, 운행하지 않은 날, 모든 항목이 결측인 VIN-일도 쓰지 않는다",
+    "min_sample": {
+      "value": null,
+      "reason": "하루 대상이 700대를 넘어 감추지 않는다(8월 초 이력이 없는 날은 분모가 0이라 값이 없다). 구간 안 운행일수 하한은 두지 않았다"
+    }
+  },
+  "sql": "SELECT COUNT(*) FILTER (WHERE eco < 70) AS numerator, COUNT(*) AS denominator FROM vehicle_eco WHERE date = DATE '{day}'",
+  "rejected": [
+    {
+      "name": "Eco 점수 60 미만",
+      "sql": "SELECT COUNT(*) FILTER (WHERE eco < 60) AS numerator, COUNT(*) AS denominator FROM vehicle_eco WHERE date = DATE '{day}'",
+      "reason": "기준을 낮추면 대상 차량이 거의 없다(2026-11-30 은 714대 중 8대, 1.1%). 임계점수는 사람이 정하는 값이라 70 으로 두었다"
+    },
+    {
+      "name": "Eco 점수 75 미만",
+      "sql": "SELECT COUNT(*) FILTER (WHERE eco < 75) AS numerator, COUNT(*) AS denominator FROM vehicle_eco WHERE date = DATE '{day}'",
+      "reason": "기준을 높이면 4분의 1이 넘는 차량(2026-11-30 은 197대, 27.6%)이 걸려 «개선이 필요한 차량»을 가려내는 힘이 약하다. 임계점수는 사람이 정하는 값이다"
+    }
+  ],
+  "unanswerable": "차량이 왜 저점수인지(어느 항목이 낮은지), 점수가 오르는 중인지 내리는 중인지, 고객사별 분포(고객사 단위는 산출하지 않는다)",
+  "decision": null,
+  "uses": [
+    "eco_score"
+  ]
+}

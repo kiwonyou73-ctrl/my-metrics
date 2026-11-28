@@ -1,0 +1,16 @@
+# 배포 · 실행 부산물
+.vercel/
+__pycache__/
+*.pyc
+.env
+.env.*
+
+# Claude 스킬은 GitHub에 올리지 않는다
+.claude/skills/
+
+# CSV로 tools/build_db.py 가 다시 만드는 SQLite 파일 (build 실패 시 남는 .tmp 포함)
+driving.db*
+
+# 정답지 · 데이터 생성 스크립트는 올리지 않는다
+tools/answer/
+tools/make_data.py

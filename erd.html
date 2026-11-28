@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>차량 운전점수 ERD</title>
+<style>
+  :root { --bg:#ffffff; --fg:#1f2328; --muted:#59636e; --line:#d0d7de; --head:#f6f8fa; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --line:#30363d; --head:#161b22; }
+  }
+  body { margin:0; padding:24px 16px 48px; background:var(--bg); color:var(--fg);
+         font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; line-height:1.6; }
+  main { max-width:960px; margin:0 auto; }
+  h1 { font-size:1.4rem; margin:0 0 4px; }
+  p.lead { color:var(--muted); margin:0 0 20px; }
+  .diagram { background:#ffffff; border:1px solid var(--line); border-radius:8px; padding:16px; overflow-x:auto; }
+  h2 { font-size:1.1rem; margin:28px 0 8px; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--head); }
+  td:first-child { white-space:nowrap; font-weight:bold; }
+  p.note { color:var(--muted); font-size:0.9rem; margin:12px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>차량 운전점수 ERD</h1>
+  <p class="lead">원본 테이블 3개(customer_vin · daily_driving_items · item_weights)와 지표 정의서가 만드는 view 2개(daily_driving_score · vehicle_eco) — 키와 점수 계산에 쓰는 컬럼만 표시</p>
+
+  <div class="diagram">
+<pre class="mermaid">
+erDiagram
+    customer_vin ||--|{ daily_driving_items : "차량 1대가 운행일 여러 건 (vin)"
+    item_weights ||..o{ daily_driving_items : "item 값 = s1~s10 컬럼 이름"
+    daily_driving_items ||--|| daily_driving_score : "[view] 같은 키(date, vin)로 하루 점수 계산"
+    item_weights ||..o{ daily_driving_score : "[view] 가중치를 곱해 합산"
+    daily_driving_score }|--|{ vehicle_eco : "[view] D-30~D-1 일별 점수 평균 (vin)"
+    customer_vin ||--o{ vehicle_eco : "차량 1대가 조회날짜마다 1행 (vin)"
+
+    customer_vin {
+        string vin PK "차량 식별번호"
+    }
+    daily_driving_items {
+        date date PK "운행일"
+        string vin PK, FK "운행한 차량"
+        float s1 "과속 점수(결측 가능)"
+        float s2 "급가속 점수(결측 가능)"
+        float s3 "급감속 점수(결측 가능)"
+        float s4 "급출발 점수(결측 가능)"
+        float s5 "급회전 점수(결측 가능)"
+        float s6 "급차로변경 점수(결측 가능)"
+        float s7 "안전거리미준수 점수(결측 가능)"
+        float s8 "공회전 점수(결측 가능)"
+        float s9 "연속운전 점수(결측 가능)"
+        float s10 "야간운전 점수(결측 가능)"
+    }
+    item_weights {
+        string item PK "항목 코드(s1~s10)"
+        int weight_pct "가중치(%), 합 100"
+    }
+    daily_driving_score {
+        date date PK "운행일"
+        string vin PK, FK "운행한 차량"
+        float score "일별 운전점수 (결측 항목 제외, 가중치 재조정)"
+        int n_items "점수 계산에 쓴 항목 수(값이 있는 항목)"
+    }
+    vehicle_eco {
+        date date PK "조회날짜 D"
+        string vin PK, FK "차량"
+        float eco "Eco 점수 = D-30~D-1 일별 점수 단순 평균"
+        int n_days "평균에 들어간 운행일 수"
+    }
+</pre>
+  </div>
+  <p class="note">실선은 컬럼 값으로 이어지는 관계(외래 키), 점선은 <code>item_weights.item</code>의 값이 <code>daily_driving_items</code>의 컬럼 이름과 이어지는 관계입니다. 관계선 이름에 <code>[view]</code>가 붙은 것은 저장된 테이블이 아니라 정의서(<code>metrics/일별_운전점수.json</code> · <code>metrics/Eco_점수.json</code>)의 <code>view_sql</code>이 화면에서 계산해 만드는 view와의 관계입니다. <code>customer_vin</code>의 고객사 컬럼(company_id · company_name)은 점수 계산에 쓰지 않아 그림에서 뺐습니다.</p>
+
+  <h2>테이블마다 한 행이 뜻하는 것</h2>
+  <table>
+    <thead><tr><th>테이블</th><th>한 행 =</th></tr></thead>
+    <tbody>
+      <tr><td>customer_vin</td><td>고객사가 보유한 차량 1대 (717행, 키 vin)</td></tr>
+      <tr><td>daily_driving_items</td><td>차량 1대가 운행한 하루의 항목별 점수 s1~s10 (58,652행, 키 date + vin). 운행하지 않은 날은 행이 없고, 점수를 산출하지 못한 항목은 비어 있음</td></tr>
+      <tr><td>item_weights</td><td>점수 항목 1개(s1~s10)의 가중치 (10행, 키 item)</td></tr>
+      <tr><td>daily_driving_score <em>(view)</em></td><td>차량 1대가 운행한 하루의 일별 운전점수 (58,557행, 키 date + vin — <code>daily_driving_items</code>의 date + vin 단위로 계산). 값이 있는 항목만으로 가중평균하므로 결측 항목이 있어도 점수가 나옴</td></tr>
+      <tr><td>vehicle_eco <em>(view)</em></td><td>차량 1대의 조회날짜 D 하루 기준 Eco 점수 (86,290행, 키 date + vin). date는 운행일이 아니라 조회날짜(2026-08-01 ~ 2026-12-01)이고, D-30 ~ D-1에 운행이 하루도 없는 차량은 그 날짜에 행이 없음</td></tr>
+    </tbody>
+  </table>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: "default", securityLevel: "strict",
+                       themeVariables: { fontFamily: '"Malgun Gothic","Apple SD Gothic Neo",sans-serif' } });
+</script>
+</body>
+</html>

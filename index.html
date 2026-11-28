@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>지표 사전</title>
+<meta name="description" content="지표마다 정의서 한 장. 정의서대로 값을 계산하고, 버린 정의와 비교하고, 어느 테이블에서 왔는지 보여 줍니다.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <header class="top">
+    <div class="badge">5주차 · 언제나 안전운전 </div>
+    <h1>지표 사전</h1>
+    <p class="lead">지표마다 정의서 한 장이 있고, 카드는 <b>정의서대로만</b> 계산합니다.
+      정의서(<code>metrics/</code> 폴더의 JSON)를 고치면 코드를 고치지 않아도 카드가 바뀝니다.</p>
+    <div class="bar">
+      <div class="scope" id="scope" hidden>
+        <label for="company">고객사</label>
+        <select id="company"><option value="ALL">ALL</option></select>
+        <span id="vin-wrap" hidden>
+          <label for="vin">차량</label>
+          <select id="vin"></select>
+        </span>
+      </div>
+      <div class="day">
+        <label for="day">기준일</label>
+        <button type="button" id="day-prev" aria-label="전날">‹</button>
+        <input type="date" id="day" min="2026-08-01" max="2026-12-01" value="2026-11-30">
+        <button type="button" id="day-next" aria-label="다음날">›</button>
+      </div>
+      <p id="engine" class="engine">데이터 엔진 준비 중…</p>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="dashboard" aria-selected="true">대시보드</button>
+    <button role="tab" data-tab="cards" aria-selected="false">지표 카드</button>
+    <button role="tab" data-tab="lineage" aria-selected="false">계보</button>
+  </nav>
+
+  <section id="tab-dashboard" class="panel">
+    <div id="dashboard"></div>
+  </section>
+
+  <section id="tab-cards" class="panel" hidden>
+    <div id="cards"></div>
+  </section>
+
+  <section id="tab-lineage" class="panel" hidden>
+    <p class="small muted">맨 왼쪽은 데이터 테이블, 그 오른쪽은 테이블에서 직접 계산하는 지표, 다시 오른쪽은 다른 지표를 가져다 쓰는 지표(짙은 파랑)이고, 가져다 쓸수록 더 오른쪽에 놓입니다. 선은 «이 숫자는 저기서 온다»를 뜻하고, 점선은 가운데 지표를 건너뛰어 테이블을 바로 읽는다는 뜻입니다.</p>
+    <div id="lineage"></div>
+  </section>
+
+  <footer class="fineprint">
+    데이터는 전부 만들어낸 것입니다. 계산은 <b>이 브라우저 안</b>의 DuckDB에서 돌고, 데이터는 밖으로 나가지 않습니다.
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

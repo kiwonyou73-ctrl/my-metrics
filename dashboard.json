@@ -1,0 +1,45 @@
+{
+  "top": [
+    "driving_days_30d",
+    "eco_score",
+    "daily_driving_score",
+    "low_eco_vehicle_rate"
+  ],
+  "trend": [
+    "driving_days_30d",
+    "eco_score",
+    "daily_driving_score",
+    "low_eco_vehicle_rate"
+  ],
+  "tables": [
+    "weak_items"
+  ],
+  "scope": {
+    "owner_table": "customer_vin",
+    "company_col": "company_id",
+    "company_name_col": "company_name",
+    "vin_col": "vin",
+    "scoped_tables": [
+      "daily_driving_items"
+    ]
+  },
+  "hide": {
+    "low_eco_vehicle_rate": [
+      "vehicle"
+    ],
+    "weak_items": [
+      "all",
+      "vehicle"
+    ]
+  },
+  "vehicle_feedback": {
+    "metric": "eco_score",
+    "worse": "weak_items",
+    "worse_title": "전일보다 Eco 점수가 내려갔습니다 — 점수를 가장 깎은 항목",
+    "better": {
+      "message": "항상 이렇게 안전운전 하세요",
+      "image": "assets/eco-driving.svg",
+      "alt": "초록색 승용차가 한적한 도로를 부드럽게 달리고 계기판 바늘이 초록 구간을 가리키는 Eco 드라이빙 그림"
+    }
+  }
+}

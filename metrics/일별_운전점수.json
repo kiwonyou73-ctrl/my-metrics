@@ -1,0 +1,58 @@
+{
+  "id": "daily_driving_score",
+  "name": "일별 평균 운전 점수 (Daily Score)",
+  "purpose": "기준일에 운행한 차량들의 일별 운전점수(차량 한 대의 하루 점수, 0~100)의 평균을 본다. 차량별 하루 점수는 항목 s1~s10 점수와 가중치로 계산하고, 그 계산 결과(view)를 Eco 점수 · 운전 습관 개선 필요 차량 · 취약 항목이 가져다 쓴다.",
+  "kind": "base",
+  "unit": "점",
+  "view": "daily_driving_score",
+  "view_sql": "SELECT u.date, u.vin, SUM(u.score * w.weight_pct) * 1.0 / SUM(w.weight_pct) AS score, COUNT(u.score) AS n_items FROM daily_driving_items UNPIVOT (score FOR item IN (s1, s2, s3, s4, s5, s6, s7, s8, s9, s10)) u JOIN item_weights w ON w.item = u.item GROUP BY u.date, u.vin",
+  "elements": {
+    "numerator": "기준일에 운행한 차량(VIN)별 일별 운전점수의 합. 차량 한 대의 하루 점수 = Σ(항목 점수 × 가중치 ÷ 100) (가중치는 item_weights.weight_pct, 합 100). 결측 항목이 있는 날만 예외로, 결측 항목을 빼고 남은 항목의 가중치를 합 100 이 되도록 다시 맞춘다(= Σ(점수 × 가중치) ÷ Σ(값이 있는 항목의 가중치))",
+    "denominator": "기준일에 운행한 차량 수 (daily_driving_items 의 그날 행 수). 카드의 숫자는 그날 일별 운전점수의 평균(분자 ÷ 분모)이다",
+    "period": "일 단위. 기준일 하루(daily_driving_items.date = 기준일). 점수 자체도 하루 단위다",
+    "filter": "없음(전체 차량, 고객사로 나누지 않음). 운행한 날(행이 있는 날)만 대상이다",
+    "exclusion": "운행하지 않은 날(행이 없다). 모든 항목이 결측인 VIN-일은 점수를 낼 수 없어 뺀다. 결측은 0점으로 보지 않는다",
+    "min_sample": {
+      "value": null,
+      "reason": "하루 운행 차량이 222~605대라 감추지 않는다"
+    }
+  },
+  "sql": "SELECT SUM(score) AS numerator, COUNT(*) AS denominator FROM daily_driving_score WHERE date = DATE '{day}'",
+  "sources": [
+    "daily_driving_items.date",
+    "daily_driving_items.vin",
+    "daily_driving_items.s1",
+    "daily_driving_items.s2",
+    "daily_driving_items.s3",
+    "daily_driving_items.s4",
+    "daily_driving_items.s5",
+    "daily_driving_items.s6",
+    "daily_driving_items.s7",
+    "daily_driving_items.s8",
+    "daily_driving_items.s9",
+    "daily_driving_items.s10",
+    "item_weights.item",
+    "item_weights.weight_pct"
+  ],
+  "rejected": [
+    {
+      "name": "결측 항목을 0점으로 처리",
+      "sql": "SELECT SUM(score) AS numerator, COUNT(*) AS denominator FROM (SELECT u.vin, SUM(COALESCE(u.score, 0) * w.weight_pct) * 1.0 / SUM(w.weight_pct) AS score FROM (SELECT * FROM daily_driving_items WHERE date = DATE '{day}') UNPIVOT INCLUDE NULLS (score FOR item IN (s1, s2, s3, s4, s5, s6, s7, s8, s9, s10)) u JOIN item_weights w ON w.item = u.item GROUP BY u.date, u.vin)",
+      "reason": "결측은 측정하지 못한 것이지 0점 운전이 아니다. 항목이 비는 날(운행의 약 40%)의 점수가 가중치만큼 깎여 낮게 나온다"
+    },
+    {
+      "name": "결측 항목이 하나라도 있는 VIN-일은 점수에서 제외",
+      "sql": "SELECT SUM(score) AS numerator, COUNT(*) AS denominator FROM (SELECT u.vin, SUM(u.score * w.weight_pct) * 1.0 / SUM(w.weight_pct) AS score FROM (SELECT * FROM daily_driving_items WHERE date = DATE '{day}') UNPIVOT INCLUDE NULLS (score FOR item IN (s1, s2, s3, s4, s5, s6, s7, s8, s9, s10)) u JOIN item_weights w ON w.item = u.item GROUP BY u.date, u.vin HAVING COUNT(u.score) = COUNT(*))",
+      "reason": "운행일의 약 40%가 점수 없이 빠진다. 항목이 일부만 비어도 남은 항목으로 점수를 낼 수 있는데 버려서, 차량별 점수가 군데군데 비고 표본이 크게 줄어든다"
+    },
+    {
+      "name": "가중치 없이 값이 있는 항목의 단순 평균",
+      "sql": "SELECT SUM(score) AS numerator, COUNT(*) AS denominator FROM (SELECT u.vin, AVG(u.score) AS score FROM (SELECT * FROM daily_driving_items WHERE date = DATE '{day}') UNPIVOT (score FOR item IN (s1, s2, s3, s4, s5, s6, s7, s8, s9, s10)) u JOIN item_weights w ON w.item = u.item GROUP BY u.date, u.vin)",
+      "reason": "항목마다 중요도(과속 20% ~ 야간운전 4%)가 다른데 모두 같게 본다. item_weights 의 가중치 합 100 정의를 쓰지 않는다"
+    }
+  ],
+  "unanswerable": "차량 한 대 한 대의 점수(카드는 평균만 보여 준다), 항목이 결측인 이유(측정 못 함인지 해당 없음인지), 운행하지 않은 날의 운전 습관, 고객사 단위의 운전 수준",
+  "decision": null,
+  "scale": 1,
+  "decimals": 1
+}
